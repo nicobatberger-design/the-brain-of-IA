@@ -87,12 +87,21 @@ Routage optionnel par mots-clés, configuré par toi dans
 (tronqués). Un « mode méta » (audit, synthèse, « explique comment marche… »)
 désactive le routage : parler des projets ne charge pas leur contexte.
 
-### `hook-session-end.ps1` — SessionEnd
+### `hook-stop.ps1` — Stop, à la fin de chaque réponse
 
 Si le vault a changé : scan de secrets intégré sur les fichiers modifiés
 (filet déterministe, pas une garantie), refus de tout commit automatique si
 `CERVEAU/cerveau-prive/` est modifié, journal de session automatique à partir
-de 3 fichiers modifiés. Commit et push seulement si activés à l'installation.
+de 3 fichiers modifiés — un seul par session, complété au fil des réponses.
+Commit et push seulement si activés à l'installation ; un push raté est
+retenté à la réponse suivante. Un avertissement identique n'est pas répété
+d'une réponse à l'autre.
+
+Pourquoi Stop et pas SessionEnd : à la fermeture, Claude Code ne laisse
+qu'une fenêtre très courte aux hooks SessionEnd, que le démarrage de
+PowerShell consomme presque entièrement (le hook était annulé, « Hook
+cancelled »). Une installation précédente qui avait posé l'ancien
+`hook-session-end.ps1` sur SessionEnd est migrée en relançant `install.ps1`.
 Réindexation optionnelle via `-EngineCmd` / `$env:CERVEAU_ENGINE_CMD`
 (commande lancée détachée, bridée à une fois par 10 minutes) : par exemple
 `python -m engine index` depuis la racine du dépôt.
@@ -135,7 +144,7 @@ sémantique par embeddings) : ils ne font pas partie du kit. Ce qui est ici est
 le mécanisme générique, réduit à ce qui se transmet. Le script d'origine de
 création de la tâche planifiée est fusionné dans `install.ps1`. Le scan de
 secrets d'origine, script séparé, est intégré en version réduite dans
-`hook-session-end.ps1`.
+`hook-stop.ps1`.
 
 ## Limites connues
 

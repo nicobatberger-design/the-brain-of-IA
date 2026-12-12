@@ -19,8 +19,8 @@ Le critère de réussite du kit : dix minutes, une couleur, un redémarrage.
 1. **Capture** : le mémo est écrit dans `inbox/memos-auto.md`, dans ton
    vault, par le hook — pas par le modèle.
 2. **Persistance** : le fichier est sur ton disque. Éteindre ne l'efface
-   pas. (Le commit/push automatique en fin de session est une option de
-   l'installation, désactivée par défaut.)
+   pas. (Le commit/push automatique à la fin de chaque réponse est une
+   option de l'installation, désactivée par défaut.)
 3. **Restitution** : au démarrage de la session suivante, le hook de
    session réinjecte les mémos récents, avec leur source : Claude répond
    « bleu » parce qu'on le lui a remis sous les yeux, fichier à l'appui.

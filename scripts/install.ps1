@@ -13,9 +13,10 @@
          (les scripts la lisent ; le chemin du vault est aussi passé
          explicitement dans chaque commande de hook).
       4. Fusionne les trois hooks dans ~/.claude/settings.json :
-         SessionStart, UserPromptSubmit, SessionEnd. Les réglages et hooks
+         SessionStart, UserPromptSubmit, Stop. Les réglages et hooks
          existants sont préservés ; les anciennes entrées du kit sont
-         remplacées (relancer l'installation ne duplique rien).
+         remplacées (relancer l'installation ne duplique rien), y compris
+         l'ancien hook SessionEnd des premières versions du kit.
          Une sauvegarde horodatée de settings.json est faite avant écriture.
       5. Crée (ou recrée) la tâche planifiée quotidienne
          « TheBrainOfIA-Consolidation » qui lance consolidation-nightly.ps1
@@ -53,8 +54,8 @@
     d'environnement GEMINI_API_KEY / ANTHROPIC_API_KEY).
 
 .PARAMETER EnableAutoCommit
-    Active le commit local automatique en fin de session (après scan de
-    secrets). Désactivé par défaut.
+    Active le commit local automatique à la fin de chaque réponse de Claude
+    (hook Stop, après scan de secrets). Désactivé par défaut.
 
 .PARAMETER EnablePush
     Active en plus le push vers les remotes du vault. Exige
@@ -117,8 +118,13 @@ $TASK_NAME = 'TheBrainOfIA-Consolidation'
 $HOOK_SCRIPTS = @{
     'SessionStart'     = 'hook-session-start.ps1'
     'UserPromptSubmit' = 'hook-user-prompt-submit.ps1'
-    'SessionEnd'       = 'hook-session-end.ps1'
+    'Stop'             = 'hook-stop.ps1'
 }
+$HOOK_EVENTS = @('SessionStart', 'UserPromptSubmit', 'Stop')
+# Anciens scripts du kit : leurs entrées sont retirées (migration). Le hook de
+# fin, d'abord sur SessionEnd (hook-session-end.ps1), est passé sur Stop :
+# Claude Code coupe les hooks SessionEnd à la fermeture avant qu'ils finissent.
+$LEGACY_SCRIPTS = @('hook-session-end.ps1')
 
 if (-not $VaultPath) {
     $VaultPath = Join-Path (Split-Path $PSScriptRoot -Parent) 'vault'
@@ -140,29 +146,39 @@ function Test-KitCommand([string]$command, [string]$kitScript) {
     return $command.IndexOf($kitScript, [StringComparison]::OrdinalIgnoreCase) -ge 0
 }
 
+# Retire de $settings.hooks, sur TOUS les événements, chaque hook dont la
+# commande désigne un script du kit, actuel ou ancien. Un événement sans hook
+# du kit n'est pas réécrit. Renvoie le nombre de hooks retirés.
+function Remove-KitEntries($settings) {
+    if (-not $settings.hooks) { return 0 }
+    $kitScripts = @(@($HOOK_SCRIPTS.Values) + $LEGACY_SCRIPTS | ForEach-Object { Join-Path $PSScriptRoot $_ })
+    $retires = 0
+    foreach ($eventName in @($settings.hooks.PSObject.Properties.Name)) {
+        $kept = @(); $retiresIci = 0
+        foreach ($entry in @($settings.hooks.$eventName)) {
+            if ($null -eq $entry) { continue }
+            if (-not $entry.hooks) { $kept += $entry; continue }
+            $hooksKept = @($entry.hooks | Where-Object {
+                $cmd = $_.command
+                -not @($kitScripts | Where-Object { Test-KitCommand $cmd $_ }).Count
+            })
+            $retiresIci += (@($entry.hooks).Count - $hooksKept.Count)
+            if ($hooksKept.Count -gt 0) { $entry.hooks = $hooksKept; $kept += $entry }
+        }
+        if ($retiresIci -eq 0) { continue }
+        $retires += $retiresIci
+        if ($kept.Count -gt 0) { $settings.hooks.$eventName = $kept }
+        else { $settings.hooks.PSObject.Properties.Remove($eventName) }
+    }
+    return $retires
+}
+
 function Remove-KitHooks {
     param([string]$SettingsPath)
     if (-not (Test-Path $SettingsPath)) { Write-Warn "settings.json introuvable : $SettingsPath"; return }
     $settings = Get-Content $SettingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    if (-not $settings.hooks) { Write-Ok 'Aucun hook dans settings.json, rien à retirer.'; return }
-    $retires = 0
-    foreach ($eventName in @($HOOK_SCRIPTS.Keys)) {
-        $scriptName = $HOOK_SCRIPTS[$eventName]
-        $entries = @($settings.hooks.$eventName)
-        $kept = @()
-        foreach ($entry in $entries) {
-            if ($null -eq $entry) { continue }
-            $kitScript = Join-Path $PSScriptRoot $scriptName
-            $hooksKept = @($entry.hooks | Where-Object { -not (Test-KitCommand $_.command $kitScript) })
-            $retires +=(@($entry.hooks).Count - $hooksKept.Count)
-            if ($hooksKept.Count -gt 0) {
-                $entry.hooks = $hooksKept
-                $kept += $entry
-            }
-        }
-        if ($kept.Count -gt 0) { $settings.hooks.$eventName = $kept }
-        else { $settings.hooks.PSObject.Properties.Remove($eventName) }
-    }
+    $retires = Remove-KitEntries $settings
+    if ($retires -eq 0) { Write-Ok 'Aucun hook du kit dans settings.json, rien à retirer.'; return }
     if ($PSCmdlet.ShouldProcess($SettingsPath, "Retirer $retires hook(s) du kit")) {
         $backup = "$SettingsPath.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
         Copy-Item $SettingsPath $backup
@@ -199,7 +215,7 @@ if ($env:OS -ne 'Windows_NT') {
 Write-Ok "Windows, PowerShell $($PSVersionTable.PSVersion)"
 
 if (Get-Command git -ErrorAction SilentlyContinue) { Write-Ok 'git présent' }
-else { Write-Warn 'git introuvable : le hook SessionEnd ne pourra ni scanner ni commiter. Installe git puis relance.' }
+else { Write-Warn 'git introuvable : le hook Stop ne pourra ni scanner ni commiter. Installe git puis relance.' }
 
 foreach ($name in @($HOOK_SCRIPTS.Values) + @('consolidation-nightly.ps1', 'vault-doctor.ps1')) {
     $p = Join-Path $PSScriptRoot $name
@@ -299,26 +315,23 @@ function New-HookCommand([string]$scriptName, [string[]]$extraArgs) {
 $extraByEvent = @{
     'SessionStart'     = @($(if ($SyncClaudeMd) { '-SyncClaudeMd' }))
     'UserPromptSubmit' = @()
-    'SessionEnd'       = @($(if ($EnableAutoCommit) { '-AutoCommit' }),
+    'Stop'             = @($(if ($EnableAutoCommit) { '-AutoCommit' }),
                            $(if ($EnablePush) { '-Push' }))
 }
 
-foreach ($eventName in @('SessionStart', 'UserPromptSubmit', 'SessionEnd')) {
+# Retirer d'abord toutes les entrées du kit, actuelles ou anciennes (relancer
+# l'installation ne duplique rien ; l'ancien hook SessionEnd disparaît), en
+# gardant tout le reste tel quel.
+$remplaces = Remove-KitEntries $settings
+if ($remplaces -gt 0) { Write-Ok "$remplaces entrée(s) du kit déjà présente(s), remplacée(s)" }
+
+foreach ($eventName in $HOOK_EVENTS) {
     $scriptName = $HOOK_SCRIPTS[$eventName]
     $command = New-HookCommand $scriptName $extraByEvent[$eventName]
-    # Retirer les anciennes entrées du kit pour cet événement (idempotence),
-    # garder tout le reste tel quel.
-    $kept = @()
-    foreach ($entry in @($settings.hooks.$eventName)) {
-        if ($null -eq $entry) { continue }
-        $kitScript = Join-Path $PSScriptRoot $scriptName
-        $hooksKept = @($entry.hooks | Where-Object { -not (Test-KitCommand $_.command $kitScript) })
-        if ($hooksKept.Count -gt 0) { $entry.hooks = $hooksKept; $kept += $entry }
-    }
     $newEntry = [pscustomobject]@{
         hooks = @([pscustomobject]@{ type = 'command'; command = $command })
     }
-    $all = @($kept) + $newEntry
+    $all = @(@($settings.hooks.$eventName) | Where-Object { $null -ne $_ }) + $newEntry
     if ($settings.hooks.PSObject.Properties.Name -contains $eventName) {
         $settings.hooks.$eventName = $all
     } else {
@@ -388,9 +401,10 @@ if ($WhatIfPreference) {
     Write-Host '   Simulation (-WhatIf) : rien n''a été écrit.'
 } else {
     $check = Get-Content $ClaudeSettingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($eventName in @('SessionStart', 'UserPromptSubmit', 'SessionEnd')) {
+    foreach ($eventName in $HOOK_EVENTS) {
+        $kitScript = Join-Path $PSScriptRoot $HOOK_SCRIPTS[$eventName]
         $present = @($check.hooks.$eventName | ForEach-Object { $_.hooks } |
-                     Where-Object { $_.command -like "*$($HOOK_SCRIPTS[$eventName])*" }).Count -ge 1
+                     Where-Object { Test-KitCommand $_.command $kitScript }).Count -ge 1
         if ($present) { Write-Ok "Hook $eventName présent dans settings.json" }
         else { Write-Warn "Hook $eventName INTROUVABLE dans settings.json après écriture" }
     }
