@@ -21,11 +21,14 @@ Obsidian, sans base propriétaire.
 > existants ; la démo « bleu » dans de vraies sessions Claude Code ; le hook de
 > fin sur un vault git (scan de secrets, journal, commit et push optionnels) ;
 > l'indexation, la recherche, le briefing et le graphe. Le moteur Python ne
-> dépend que de la bibliothèque standard. Pas encore éprouvé, c'est dit
-> franchement plutôt que caché : l'inscription réelle de la tâche de nuit
-> (vérifiée en simulation `-WhatIf`) et une consolidation complète avec modèle
-> (vérifiée en `-DryRun`). Rien ici ne contient de données réelles : tout
-> exemple est fictif et marqué comme tel.
+> dépend que de la bibliothèque standard. La consolidation de nuit a tourné
+> en vrai avec un modèle local (qwen2.5:7b, environ 2 min 40 sur processeur) :
+> cerveau privé jamais lu, proposition déposée dans `inbox/_proposed/`
+> seulement, registre anti-redite repris au passage suivant. Pas encore
+> éprouvé, c'est dit franchement plutôt que caché : son lancement par le
+> Planificateur de tâches (inscription vérifiée en simulation `-WhatIf`).
+> Rien ici ne contient de données réelles : tout exemple est fictif et marqué
+> comme tel.
 
 ## La démo « bleu »
 

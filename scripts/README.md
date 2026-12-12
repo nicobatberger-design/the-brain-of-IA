@@ -11,9 +11,10 @@ aucun de ces scripts.
 > **État honnête** : versions génériques et réduites des scripts du système
 > d'origine, **éprouvées sous Windows 11** (PowerShell 5.1) le 12/12/2026 :
 > installation, hooks dans de vraies sessions Claude Code, doctor,
-> désinstallation. Restent à valider en réel : l'inscription de la tâche de
-> nuit et une consolidation avec modèle. Commence quand même par
-> `install.ps1 -WhatIf`, puis une session réelle.
+> consolidation complète avec un modèle local, désinstallation. Reste à
+> valider en réel : le lancement de la consolidation par le Planificateur de
+> tâches. Commence quand même par `install.ps1 -WhatIf`, puis une session
+> réelle.
 
 ## Installation en une commande
 

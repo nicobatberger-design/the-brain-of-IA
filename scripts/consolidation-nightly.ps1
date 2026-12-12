@@ -80,8 +80,10 @@
 .NOTES
     Codes de retour : 0 = OK ou rien à consolider, 1 = configuration/clé,
     3 = tous les appels modèle ont échoué.
-    Éprouvé sous Windows en -DryRun (PowerShell 5.1 et 7) ; une
-    consolidation complète avec modèle reste à valider en réel.
+    Éprouvé sous Windows (PowerShell 5.1) : -DryRun, et consolidation
+    complète avec Ollama qwen2.5:7b sur un vault de notes fictives (cerveau
+    privé jamais lu, registre repris au passage suivant). Lancement par le
+    Planificateur de tâches : vérifié en simulation seulement.
 #>
 [CmdletBinding()]
 param(
