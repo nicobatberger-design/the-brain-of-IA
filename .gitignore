@@ -1,0 +1,35 @@
+# Données générées — jamais dans git
+*.db
+*.sqlite
+*.sqlite3
+.vault-meta/
+embeddings/
+chroma/
+graphe-cerveau.json
+dashboards/*.json
+graphify/
+
+# État local du moteur
+engine/state/
+*.log
+hot.md
+next-action.md
+
+# Secrets — jamais, sous aucun prétexte
+.env
+.env.*
+*.key
+*.pem
+credentials*
+*secret*
+
+# Obsidian : réglages génériques oui, historique non
+.obsidian/workspace*
+.obsidian/cache/
+.trash/
+
+# Divers
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
