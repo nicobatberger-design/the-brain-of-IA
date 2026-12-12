@@ -1,4 +1,13 @@
-# {{titre}}
+---
+title: "{{title}}"
+type: note
+status: candidat
+created: {{date}}
+review_after:
+tags: []
+---
+
+# {{title}}
 
 - Date : {{date}}
 - Type : méthode / recherche / référence / idée

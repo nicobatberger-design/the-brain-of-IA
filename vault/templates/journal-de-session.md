@@ -1,3 +1,11 @@
+---
+title: "Journal de session — {{date}}"
+type: log
+status: active
+created: {{date}}
+tags: [log, session]
+---
+
 # Journal de session — {{date}}
 
 ## Sujet annoncé

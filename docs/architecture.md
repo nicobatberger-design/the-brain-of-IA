@@ -9,7 +9,8 @@ devient durable.
 Notes vivantes (`permanent/`, `projects/`, `logs/`), règles
 (`CERVEAU/cerveau-regle/`), procédures (`CERVEAU/cerveau-procedures/`),
 cerveau privé (`CERVEAU/cerveau-prive/`, jamais indexé). Chaque type a son
-magasin, son cycle de vie, son niveau de confiance. La plupart des
+magasin, son cycle de vie ([`cycle-de-vie.md`](cycle-de-vie.md)), son niveau
+de confiance. La plupart des
 « deuxièmes cerveaux » mélangent tout ; ici, non.
 
 ## Les trois architectures de restitution

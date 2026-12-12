@@ -157,9 +157,6 @@ secrets d'origine, script séparé, est intégré en version réduite dans
   qu'en simulation : selon les droits du compte, elle peut demander une
   session PowerShell en administrateur (en cas d'échec, le script indique la
   cause probable).
-- Sur un vault neuf, `vault-doctor` affiche des avertissements dus aux
-  modèles de `templates/` (pas de frontmatter, liens d'exemple) : sans
-  gravité.
 - Le scan de secrets couvre des motifs connus ; il ne voit pas un secret
   sans format reconnaissable. La règle reste : aucun secret dans le vault.
 - Un modèle local faible produit des consolidations faibles : c'est pour ça

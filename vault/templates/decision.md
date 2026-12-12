@@ -1,4 +1,12 @@
-# Décision — {{titre}}
+---
+title: "Décision — {{title}}"
+type: decision
+status: proposee
+created: {{date}}
+tags: [decision]
+---
+
+# Décision — {{title}}
 
 - Date : {{date}}
 - Statut : proposée / validée / remplacée par [[…]]

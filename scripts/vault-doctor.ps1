@@ -12,6 +12,11 @@
       1. Frontmatter manquant dans les dossiers de notes.
       2. Wikilinks [[...]] vers des notes inexistantes (résolution proche
          d'Obsidian : nom seul = basename, chemin = suffixe de chemin).
+         Comme Obsidian, un [[...]] écrit dans du code (`...` ou bloc ```)
+         n'est pas un lien. Les gabarits de templates/ sont laissés de côté :
+         leurs [[…]] sont des emplacements à remplir, pas des liens (une
+         note créée depuis un gabarit, elle, est contrôlée). Le dossier de
+         réglages .obsidian/ n'est jamais parcouru.
       3. Notes orphelines dans permanent/ (aucun wikilink entrant depuis
          une autre note) — informatif : une note orpheline n'est pas une
          faute, mais un graphe utile relie ses notes.
@@ -67,7 +72,7 @@ if (-not (Test-Path $VaultPath)) {
 
 $warnings = @(); $errors = @(); $infos = @()
 $scanDirs = @('permanent', 'projects', 'logs', 'inbox', 'templates')
-$exclusions = '*\cerveau-prive\*', '*\_archive\*', '*\node_modules\*', '*\.git\*'
+$exclusions = '*\cerveau-prive\*', '*\_archive\*', '*\node_modules\*', '*\.git\*', '*\.obsidian\*'
 
 function Test-Exclu([string]$chemin) {
     foreach ($motif in $exclusions) { if ($chemin -like $motif) { return $true } }
@@ -116,8 +121,13 @@ if (-not $Json) { Write-Host '[2/6] Wikilinks cassés...' }
 $brokenLinks = @()
 $liensEntrants = @{}
 foreach ($note in $toutesNotes) {
+    # Gabarits : leurs [[…]] sont des emplacements à remplir, pas des liens.
+    if ((Get-Relatif $note.FullName) -like 'templates/*') { continue }
     $content = Get-Content $note.FullName -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
     if (-not $content) { continue }
+    # Comme Obsidian : un [[...]] dans du code (bloc ``` ou `...`) n'est pas un lien.
+    $content = [regex]::Replace($content, '(?s)```.*?```', '')
+    $content = [regex]::Replace($content, '`[^`\r\n]*`', '')
     foreach ($m in [regex]::Matches($content, '\[\[([^\]\|#]+?)(?:\|[^\]]+)?\]\]')) {
         $target = $m.Groups[1].Value.Trim() -replace '\\', '/'
         if ($target -like '*..*') { continue }

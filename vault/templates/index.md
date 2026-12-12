@@ -1,4 +1,12 @@
-# Index — {{sujet}}
+---
+title: "Index — {{title}}"
+type: moc
+status: active
+created: {{date}}
+tags: [index]
+---
+
+# Index — {{title}}
 
 > Porte d'entrée d'un sujet : où vivent les notes, dans quel ordre les lire.
 

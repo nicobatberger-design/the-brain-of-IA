@@ -1,4 +1,12 @@
-# Projet — {{nom}}
+---
+title: "Projet — {{title}}"
+type: project
+status: idee
+created: {{date}}
+tags: [projet]
+---
+
+# Projet — {{title}}
 
 - Statut : idée / en cours / en pause / terminé / abandonné (avec leçons)
 - Début : {{date}}
