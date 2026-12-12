@@ -14,12 +14,18 @@ vivantes, des règles, des procédures, et un cerveau privé que le système
 n'indexe jamais. Le tout sur ton disque, versionné par git, lisible dans
 Obsidian, sans base propriétaire.
 
-> **État du kit** : moteur et scripts nettoyés intégrés, testés de bout en
-> bout sur le vault fictif d'exemple (indexation, recherche, briefing,
-> graphe). Le moteur Python ne dépend que de la bibliothèque standard ;
-> les scripts PowerShell sont relus mais pas encore éprouvés sous Windows,
-> c'est dit franchement plutôt que caché. Rien ici ne contient de données
-> réelles : tout exemple est fictif et marqué comme tel.
+> **État du kit (12/12/2026)** : moteur et scripts éprouvés de bout en bout
+> sous Windows 11 (PowerShell 5.1, Python 3.13), sur le gabarit de vault du
+> dépôt et un profil Claude Code vierge. Ce qui a été vérifié :
+> l'installation, la relance et la désinstallation, sans toucher aux réglages
+> existants ; la démo « bleu » dans de vraies sessions Claude Code ; le hook de
+> fin sur un vault git (scan de secrets, journal, commit et push optionnels) ;
+> l'indexation, la recherche, le briefing et le graphe. Le moteur Python ne
+> dépend que de la bibliothèque standard. Pas encore éprouvé, c'est dit
+> franchement plutôt que caché : l'inscription réelle de la tâche de nuit
+> (vérifiée en simulation `-WhatIf`) et une consolidation complète avec modèle
+> (vérifiée en `-DryRun`). Rien ici ne contient de données réelles : tout
+> exemple est fictif et marqué comme tel.
 
 ## La démo « bleu »
 
@@ -46,7 +52,7 @@ système démontrable et transmissible. Le pas à pas est dans
    `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1 -WhatIf`
    puis la même commande sans `-WhatIf` (hooks de session + tâche de nuit).
 4. Fais la démo « bleu » ci-dessus : elle ne demande ni Ollama ni index,
-   le hook de session suffit.
+   les hooks de session suffisent.
 5. Ensuite seulement : tes règles, tes procédures, l'indexation
    (`python -m engine index`, serveur de modèles local requis) et la
    consolidation de nuit.
@@ -87,12 +93,17 @@ publics dans synapse : graphe de
 **2 571 nœuds et 6 482 arêtes au 4 octobre 2026**, briefing passé de
 **~7 000 à ~700 jetons** entre la première et la deuxième architecture.
 Les échecs sont documentés aussi : tâches de nuit en panne silencieuse,
-cascade de sessions, modèle local faible. La méthode : éprouver jusqu'à ce
-que ça tienne, et écrire ce qui est vérifié séparément de ce qui est supposé.
+cascade de sessions, modèle local faible. Le premier test complet du kit
+sous Windows en a trouvé huit autres, corrigés depuis. Parmi eux, un
+installeur qui aurait effacé des hooks existants portant le même nom de
+fichier, un hook de fin de session que Claude Code coupait à la fermeture,
+et un scan de secrets aveugle aux fichiers des dossiers nouveaux. La méthode : éprouver jusqu'à ce que ça tienne, et écrire ce qui
+est vérifié séparément de ce qui est supposé.
 
 ## Prérequis, sans détour
 
-- **Windows d'abord** (PowerShell, tâches planifiées). Le portage viendra si
+- **Windows d'abord** (PowerShell 5.1, fourni avec Windows, suffit ; tâches
+  planifiées). Le portage viendra si
   le kit trouve son public.
 - **Claude Code** comme agent principal.
 - **Obsidian** comme interface humaine du vault.

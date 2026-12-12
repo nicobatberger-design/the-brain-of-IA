@@ -80,7 +80,8 @@
 .NOTES
     Codes de retour : 0 = OK ou rien à consolider, 1 = configuration/clé,
     3 = tous les appels modèle ont échoué.
-    Non testé sous Windows par l'auteur du kit.
+    Éprouvé sous Windows en -DryRun (PowerShell 5.1 et 7) ; une
+    consolidation complète avec modèle reste à valider en réel.
 #>
 [CmdletBinding()]
 param(

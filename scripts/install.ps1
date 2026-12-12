@@ -92,8 +92,10 @@
 .NOTES
     Idempotent : relancer avec les mêmes options ne change rien de plus ;
     relancer avec d'autres options met hooks et tâche à jour.
-    Non testé sous Windows par l'auteur du kit : commence par -WhatIf,
-    puis vérifie settings.json et la tâche créée.
+    Éprouvé sous Windows (PowerShell 5.1) : simulation, installation, relance,
+    désinstallation, migration. L'inscription réelle de la tâche n'a été
+    vérifiée qu'en -WhatIf : commence par -WhatIf, puis vérifie settings.json
+    et la tâche créée.
 #>
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
 param(

@@ -9,8 +9,11 @@ pour ne pas polluer son historique git. `CERVEAU/cerveau-prive/` n'est lu par
 aucun de ces scripts.
 
 > **État honnête** : versions génériques et réduites des scripts du système
-> d'origine, relues mais **non testées sous Windows** par l'auteur du kit.
-> Commence par `install.ps1 -WhatIf`, puis une session réelle.
+> d'origine, **éprouvées sous Windows 11** (PowerShell 5.1) le 12/12/2026 :
+> installation, hooks dans de vraies sessions Claude Code, doctor,
+> désinstallation. Restent à valider en réel : l'inscription de la tâche de
+> nuit et une consolidation avec modèle. Commence quand même par
+> `install.ps1 -WhatIf`, puis une session réelle.
 
 ## Installation en une commande
 
@@ -148,9 +151,15 @@ secrets d'origine, script séparé, est intégré en version réduite dans
 
 ## Limites connues
 
-- Non testés sous Windows : syntaxe relue, comportements à valider en réel
-  (notamment la fusion `settings.json` et la création de tâche selon les
-  droits du compte).
+- La fusion de `settings.json` est éprouvée : réglages et hooks existants
+  conservés à l'identique, relance sans doublon, désinstallation qui rend le
+  fichier d'origine. La création de la tâche de nuit, elle, n'est vérifiée
+  qu'en simulation : selon les droits du compte, elle peut demander une
+  session PowerShell en administrateur (en cas d'échec, le script indique la
+  cause probable).
+- Sur un vault neuf, `vault-doctor` affiche des avertissements dus aux
+  modèles de `templates/` (pas de frontmatter, liens d'exemple) : sans
+  gravité.
 - Le scan de secrets couvre des motifs connus ; il ne voit pas un secret
   sans format reconnaissable. La règle reste : aucun secret dans le vault.
 - Un modèle local faible produit des consolidations faibles : c'est pour ça

@@ -57,7 +57,7 @@
     Entrée : JSON Claude Code sur stdin (champ « prompt »).
     Sortie : JSON { hookSpecificOutput: { hookEventName, additionalContext } }
     ou « {} » si rien à signaler. Toujours exit 0.
-    Non testé sous Windows par l'auteur du kit.
+    Éprouvé sous Windows (PowerShell 5.1) dans de vraies sessions Claude Code.
 #>
 [CmdletBinding()]
 param(

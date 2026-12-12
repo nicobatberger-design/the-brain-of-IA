@@ -41,7 +41,7 @@
 
 .NOTES
     Code de retour : 0 = propre, 1 = avertissements, 2 = erreurs.
-    Non testé sous Windows par l'auteur du kit.
+    Éprouvé sous Windows (PowerShell 5.1), en texte et en -Json.
 #>
 [CmdletBinding()]
 param(

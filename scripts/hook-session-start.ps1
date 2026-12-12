@@ -53,8 +53,8 @@
 
 .NOTES
     Sortie : JSON { hookSpecificOutput: { hookEventName, additionalContext } }
-    attendu par Claude Code. Non testé sous Windows par l'auteur du kit :
-    vérifier avec une session réelle après installation.
+    attendu par Claude Code. Éprouvé sous Windows (PowerShell 5.1) dans de
+    vraies sessions Claude Code.
 #>
 [CmdletBinding()]
 param(
