@@ -190,8 +190,10 @@ def build(log=print) -> dict:
         notes_dir=Path(config.VAULT_ROOT), out_path=None,
         log=lambda *a, **k: None,
         iter_paths=_chemins_memoire,
-        rules_path=rules if rules.is_file() else None,
-        procedures_path=procs if procs.is_file() else None,
+        # Toujours un chemin, jamais None : synapse saute de lui-même un
+        # fichier absent (vault neuf sans regles.json), mais plante sur None.
+        rules_path=rules,
+        procedures_path=procs,
         read_note=_lire_note, note_types=NOTE_TYPES, brain_loader=_charger_brain,
     )
     graph = traduire(graph_en)

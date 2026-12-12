@@ -132,6 +132,14 @@ function Write-Warn([string]$texte)  { Write-Host "   WARN  $texte" -ForegroundC
 # ============================================================
 # Désinstallation
 # ============================================================
+# Un hook appartient au kit si sa commande contient le chemin COMPLET du script
+# du kit (pas seulement son nom) : un hook de l'utilisateur qui porte le même
+# nom de fichier ailleurs sur le disque n'est jamais touché.
+function Test-KitCommand([string]$command, [string]$kitScript) {
+    if (-not $command) { return $false }
+    return $command.IndexOf($kitScript, [StringComparison]::OrdinalIgnoreCase) -ge 0
+}
+
 function Remove-KitHooks {
     param([string]$SettingsPath)
     if (-not (Test-Path $SettingsPath)) { Write-Warn "settings.json introuvable : $SettingsPath"; return }
@@ -144,8 +152,9 @@ function Remove-KitHooks {
         $kept = @()
         foreach ($entry in $entries) {
             if ($null -eq $entry) { continue }
-            $hooksKept = @($entry.hooks | Where-Object { $_.command -notlike "*$scriptName*" })
-            $retires += (@($entry.hooks).Count - $hooksKept.Count)
+            $kitScript = Join-Path $PSScriptRoot $scriptName
+            $hooksKept = @($entry.hooks | Where-Object { -not (Test-KitCommand $_.command $kitScript) })
+            $retires +=(@($entry.hooks).Count - $hooksKept.Count)
             if ($hooksKept.Count -gt 0) {
                 $entry.hooks = $hooksKept
                 $kept += $entry
@@ -302,7 +311,8 @@ foreach ($eventName in @('SessionStart', 'UserPromptSubmit', 'SessionEnd')) {
     $kept = @()
     foreach ($entry in @($settings.hooks.$eventName)) {
         if ($null -eq $entry) { continue }
-        $hooksKept = @($entry.hooks | Where-Object { $_.command -notlike "*$scriptName*" })
+        $kitScript = Join-Path $PSScriptRoot $scriptName
+        $hooksKept = @($entry.hooks | Where-Object { -not (Test-KitCommand $_.command $kitScript) })
         if ($hooksKept.Count -gt 0) { $entry.hooks = $hooksKept; $kept += $entry }
     }
     $newEntry = [pscustomobject]@{
@@ -337,8 +347,11 @@ if ($SkipScheduledTask) {
 } else {
     Write-Etape "Tâche planifiée '$TASK_NAME' (quotidienne, $ConsolidationTime)"
     $consolidationScript = Join-Path $PSScriptRoot 'consolidation-nightly.ps1'
-    $pwsh = Get-Command pwsh.exe -ErrorAction SilentlyContinue
-    $exe = if ($pwsh) { $pwsh.Source } else { 'powershell.exe' }
+    # powershell.exe (5.1, présent sur tout Windows, celui des hooks) plutôt
+    # que pwsh.exe : installé depuis le Microsoft Store, pwsh n'est qu'un alias
+    # d'exécution (WindowsApps) que le Planificateur ne sait pas lancer la nuit
+    # (0x80070002).
+    $exe = 'powershell.exe'
     $action = New-ScheduledTaskAction -Execute $exe `
         -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$consolidationScript`" -VaultPath `"$VaultPath`" -Provider $Provider"
     $trigger = New-ScheduledTaskTrigger -Daily -At $ConsolidationTime

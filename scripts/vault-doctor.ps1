@@ -90,7 +90,7 @@ $basenames = @{}
 $relPaths = New-Object System.Collections.Generic.List[string]
 foreach ($note in $toutesNotes) {
     $basenames[$note.BaseName] = $true
-    $relPaths.Add((Get-Relatif $note.FullName) -replace '\.md$', '')
+    $relPaths.Add(((Get-Relatif $note.FullName) -replace '\.md$', ''))
 }
 
 # 1. Frontmatter manquant -------------------------------------------------------

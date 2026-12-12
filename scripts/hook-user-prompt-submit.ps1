@@ -79,7 +79,11 @@ if (-not $MemoPath) { $MemoPath = Join-Path $VaultPath 'inbox\memos-auto.md' }
 if (-not $RoutingConfigPath) { $RoutingConfigPath = Join-Path $VaultPath 'CERVEAU\routage-mots-cles.json' }
 
 # --- Lecture du prompt --------------------------------------------------------
-$inputJson = $input | Out-String
+# Lecture directe du flux, en UTF-8 : sous PowerShell 5.1, « $input » est
+# refusé dans un script [CmdletBinding()] (InputObjectNotBound) et, sans lui,
+# décode le JSON de Claude Code en page de code OEM (accents cassés).
+[Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
+$inputJson = [Console]::In.ReadToEnd()
 $prompt = ''
 try { $prompt = ($inputJson | ConvertFrom-Json).prompt } catch { $prompt = $env:CLAUDE_USER_PROMPT }
 if (-not $prompt) { Write-Output '{}'; exit 0 }
