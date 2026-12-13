@@ -24,9 +24,11 @@ Obsidian, sans base propriétaire.
 > dépend que de la bibliothèque standard. La consolidation de nuit a tourné
 > en vrai avec un modèle local (qwen2.5:7b, environ 2 min 40 sur processeur) :
 > cerveau privé jamais lu, proposition déposée dans `inbox/_proposed/`
-> seulement, registre anti-redite repris au passage suivant. Pas encore
-> éprouvé, c'est dit franchement plutôt que caché : son lancement par le
-> Planificateur de tâches (inscription vérifiée en simulation `-WhatIf`).
+> seulement, registre anti-redite repris au passage suivant. Le 13/12/2026,
+> la tâche de nuit a aussi été inscrite pour de bon puis lancée par le
+> Planificateur de tâches (code 0, environ 4 min 30), avant d'être retirée
+> proprement. Cet essai a montré deux défauts, corrigés depuis : le modèle
+> local avait écrit sa synthèse deux fois, et la tâche ouvrait une console.
 > Rien ici ne contient de données réelles : tout exemple est fictif et marqué
 > comme tel.
 

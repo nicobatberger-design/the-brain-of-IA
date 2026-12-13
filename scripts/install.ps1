@@ -93,9 +93,10 @@
     Idempotent : relancer avec les mêmes options ne change rien de plus ;
     relancer avec d'autres options met hooks et tâche à jour.
     Éprouvé sous Windows (PowerShell 5.1) : simulation, installation, relance,
-    désinstallation, migration. L'inscription réelle de la tâche n'a été
-    vérifiée qu'en -WhatIf : commence par -WhatIf, puis vérifie settings.json
-    et la tâche créée.
+    désinstallation, migration, et le 13/12/2026 l'inscription réelle de la
+    tâche (compte courant, sans élévation) puis son lancement par le
+    Planificateur. Commence quand même par -WhatIf, puis vérifie
+    settings.json et la tâche créée.
 #>
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
 param(
@@ -365,10 +366,12 @@ if ($SkipScheduledTask) {
     # powershell.exe (5.1, présent sur tout Windows, celui des hooks) plutôt
     # que pwsh.exe : installé depuis le Microsoft Store, pwsh n'est qu'un alias
     # d'exécution (WindowsApps) que le Planificateur ne sait pas lancer la nuit
-    # (0x80070002).
+    # (0x80070002). -WindowStyle Hidden : la tâche tourne dans la session de
+    # l'utilisateur ; sans lui, un rattrapage le matin ouvre une console
+    # plusieurs minutes, et la fermer arrête la consolidation.
     $exe = 'powershell.exe'
     $action = New-ScheduledTaskAction -Execute $exe `
-        -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$consolidationScript`" -VaultPath `"$VaultPath`" -Provider $Provider"
+        -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$consolidationScript`" -VaultPath `"$VaultPath`" -Provider $Provider"
     $trigger = New-ScheduledTaskTrigger -Daily -At $ConsolidationTime
     # Rattrapage si le PC était éteint, pas de réveil forcé, 2 relances,
     # limite large : un modèle local lent dépasse facilement 10 minutes.

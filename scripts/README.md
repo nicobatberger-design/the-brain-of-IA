@@ -11,10 +11,10 @@ aucun de ces scripts.
 > **État honnête** : versions génériques et réduites des scripts du système
 > d'origine, **éprouvées sous Windows 11** (PowerShell 5.1) le 12/12/2026 :
 > installation, hooks dans de vraies sessions Claude Code, doctor,
-> consolidation complète avec un modèle local, désinstallation. Reste à
-> valider en réel : le lancement de la consolidation par le Planificateur de
-> tâches. Commence quand même par `install.ps1 -WhatIf`, puis une session
-> réelle.
+> consolidation complète avec un modèle local, désinstallation ; et le
+> 13/12/2026, la tâche de nuit inscrite pour de bon puis lancée par le
+> Planificateur de tâches (code 0, proposition déposée, retrait propre).
+> Commence quand même par `install.ps1 -WhatIf`, puis une session réelle.
 
 ## Installation en une commande
 
@@ -154,10 +154,11 @@ secrets d'origine, script séparé, est intégré en version réduite dans
 
 - La fusion de `settings.json` est éprouvée : réglages et hooks existants
   conservés à l'identique, relance sans doublon, désinstallation qui rend le
-  fichier d'origine. La création de la tâche de nuit, elle, n'est vérifiée
-  qu'en simulation : selon les droits du compte, elle peut demander une
-  session PowerShell en administrateur (en cas d'échec, le script indique la
-  cause probable).
+  fichier d'origine. La tâche de nuit s'est créée sans élévation sur un
+  compte Windows ordinaire ; si une politique d'entreprise l'interdit, le
+  script indique la cause probable et la tâche peut se créer à la main.
+- Un petit modèle local peut se répéter : une synthèse écrite deux fois est
+  ramenée à sa première copie (signalé dans le journal par un `WARN`).
 - Le scan de secrets couvre des motifs connus ; il ne voit pas un secret
   sans format reconnaissable. La règle reste : aucun secret dans le vault.
 - Un modèle local faible produit des consolidations faibles : c'est pour ça

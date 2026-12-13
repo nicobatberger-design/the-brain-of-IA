@@ -82,8 +82,10 @@
     3 = tous les appels modèle ont échoué.
     Éprouvé sous Windows (PowerShell 5.1) : -DryRun, et consolidation
     complète avec Ollama qwen2.5:7b sur un vault de notes fictives (cerveau
-    privé jamais lu, registre repris au passage suivant). Lancement par le
-    Planificateur de tâches : vérifié en simulation seulement.
+    privé jamais lu, registre repris au passage suivant). Lancement réel par
+    le Planificateur de tâches éprouvé le 13/12/2026 (powershell.exe, code 0,
+    environ 4 min 30). Une synthèse répétée par le modèle est ramenée à sa
+    première copie ; les dates du frontmatter sont posées par le script.
 #>
 [CmdletBinding()]
 param(
@@ -434,6 +436,38 @@ $consolidationText = $consolidationText.Trim()
 if ($consolidationText -match '^```[a-zA-Z]*\s*\r?\n') {
     $consolidationText = [regex]::Replace($consolidationText, '^```[a-zA-Z]*\s*\r?\n', '')
     $consolidationText = [regex]::Replace($consolidationText, '\r?\n```\s*$', '').Trim()
+}
+
+# Filet : un petit modèle local se répète parfois (le 13/12/2026, qwen2.5:7b a
+# écrit sa synthèse deux fois de suite). On garde la première copie : coupure
+# au retour de la première section « ## », ou à un second « # Consolidation ».
+$entetes = [regex]::Matches($consolidationText, '(?m)^## [^\r\n]+')
+$titresConso = [regex]::Matches($consolidationText, '(?m)^# Consolidation\b')
+$coupe = -1
+if ($entetes.Count -ge 2) {
+    $premiere = $entetes[0].Value.Trim()
+    for ($n = 1; $n -lt $entetes.Count; $n++) {
+        if ($entetes[$n].Value.Trim() -eq $premiere) { $coupe = $entetes[$n].Index; break }
+    }
+}
+if ($titresConso.Count -ge 2 -and ($coupe -lt 0 -or $titresConso[1].Index -lt $coupe)) { $coupe = $titresConso[1].Index }
+if ($coupe -gt 0) {
+    $longueurAvant = $consolidationText.Length
+    $consolidationText = $consolidationText.Substring(0, $coupe)
+    # Restes de la copie : frontmatter recommencé, séparateurs « --- » en fin.
+    $consolidationText = [regex]::Replace($consolidationText,
+        '\r?\n---[ \t]*\r?\n(?:[A-Za-z_]+:[^\r\n]*\r?\n)+---[ \t]*\s*$', '')
+    $consolidationText = [regex]::Replace($consolidationText, '(?:\s*\r?\n---[ \t]*)+\s*$', '').TrimEnd()
+    Write-ConsolidationLog "WARN : synthèse répétée par le modèle, copie retirée ($longueurAvant -> $($consolidationText.Length) caractères)."
+}
+
+# Dates du frontmatter posées par le script : un modèle calcule mal « date + 30 jours ».
+$frontmatter = [regex]::Match($consolidationText, '\A---[ \t]*\r?\n(?:[^\r\n]*\r?\n)*?---[ \t]*(?=\r?\n|\z)')
+if ($frontmatter.Success) {
+    $revue = (Get-Date).AddDays(30).ToString('yyyy-MM-dd')
+    $bloc = [regex]::Replace($frontmatter.Value, '(?m)^(created|updated):[^\r\n]*', "`${1}: $DATE")
+    $bloc = [regex]::Replace($bloc, '(?m)^review_after:[^\r\n]*', "review_after: $revue")
+    $consolidationText = $bloc + $consolidationText.Substring($frontmatter.Length)
 }
 
 if ($ledgerUpdate -and $ledgerObj) {
