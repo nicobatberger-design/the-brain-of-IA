@@ -84,8 +84,9 @@
     complète avec Ollama qwen2.5:7b sur un vault de notes fictives (cerveau
     privé jamais lu, registre repris au passage suivant). Lancement réel par
     le Planificateur de tâches éprouvé le 13/12/2026 (powershell.exe, code 0,
-    environ 4 min 30). Une synthèse répétée par le modèle est ramenée à sa
-    première copie ; les dates du frontmatter sont posées par le script.
+    environ 4 min 30). La réponse du modèle est remise au format (synthèse
+    répétée, texte ajouté, registre mal formé, faux pattern « aucun ») ; les
+    dates du frontmatter sont posées par le script.
 #>
 [CmdletBinding()]
 param(
@@ -330,10 +331,10 @@ function Invoke-JsonPost {
     [System.IO.File]::WriteAllText($tmp, ($Payload | ConvertTo-Json -Depth 10 -Compress),
         [System.Text.UTF8Encoding]::new($false))
     try {
-        $args = @('-s', '-X', 'POST', $Url, '-H', 'content-type: application/json',
-                  '--data-binary', "@$tmp", '--max-time', "$TimeoutSec")
-        foreach ($k in $Headers.Keys) { $args += @('-H', "${k}: $($Headers[$k])") }
-        $raw = & curl.exe @args 2>&1
+        $curlArgs = @('-s', '-X', 'POST', $Url, '-H', 'content-type: application/json',
+                      '--data-binary', "@$tmp", '--max-time', "$TimeoutSec")
+        foreach ($k in $Headers.Keys) { $curlArgs += @('-H', "${k}: $($Headers[$k])") }
+        $raw = & curl.exe @curlArgs 2>&1
         if ($LASTEXITCODE -ne 0) { throw "curl exit=$LASTEXITCODE" }
         return ($raw | ConvertFrom-Json -ErrorAction Stop)
     } finally { Remove-Item $tmp -Force -ErrorAction SilentlyContinue }
@@ -425,11 +426,53 @@ if ($SortieTest) {
 # ============================================================
 # 5bis. Registre : extraire LEDGER-UPDATE, mettre à jour
 # ============================================================
+# Lecture tolérante : un petit modèle local met parfois une accolade de trop
+# ou un objet JSON par ligne (vu le 13/12/2026 avec qwen2.5:7b, un passage
+# sur deux). On lit chaque objet complet du bloc et on réunit leurs patterns.
+function Read-LedgerBlock([string]$bloc) {
+    $lu = @{ objets = 0; patterns = @() }
+    $profondeur = 0; $debut = -1; $dansChaine = $false; $echappe = $false
+    for ($c = 0; $c -lt $bloc.Length; $c++) {
+        $ch = $bloc[$c]
+        if ($dansChaine) {
+            if ($echappe) { $echappe = $false }
+            elseif ($ch -eq '\') { $echappe = $true }
+            elseif ($ch -eq '"') { $dansChaine = $false }
+            continue
+        }
+        if ($ch -eq '"') { if ($profondeur -gt 0) { $dansChaine = $true }; continue }
+        if ($ch -eq '{') { if ($profondeur -eq 0) { $debut = $c }; $profondeur++ }
+        elseif ($ch -eq '}' -and $profondeur -gt 0) {
+            $profondeur--
+            if ($profondeur -eq 0) {
+                $morceau = $bloc.Substring($debut, $c - $debut + 1) -replace ',\s*([}\]])', '$1'
+                try {
+                    $objet = $morceau | ConvertFrom-Json -ErrorAction Stop
+                    $lu.objets++
+                    if ($null -ne $objet.patterns) { $lu.patterns += @($objet.patterns) }
+                    elseif ($objet.id) { $lu.patterns += $objet }
+                } catch { }
+            }
+        }
+    }
+    return $lu
+}
+
 $ledgerUpdate = $null
 $ledgerMatch = [regex]::Match($consolidationText, '(?s)<!--\s*LEDGER-UPDATE\s*(.*?)\s*-->')
 if ($ledgerMatch.Success) {
-    try { $ledgerUpdate = $ledgerMatch.Groups[1].Value.Trim() | ConvertFrom-Json }
-    catch { Write-ConsolidationLog 'WARN : bloc LEDGER-UPDATE présent mais JSON invalide.' }
+    $blocLedger = $ledgerMatch.Groups[1].Value.Trim()
+    try { $ledgerUpdate = $blocLedger | ConvertFrom-Json -ErrorAction Stop }
+    catch {
+        $lu = Read-LedgerBlock $blocLedger
+        if ($lu.objets -gt 0) {
+            $ledgerUpdate = [pscustomobject]@{ patterns = @($lu.patterns) }
+            Write-ConsolidationLog "WARN : bloc LEDGER-UPDATE non standard, lu objet par objet ($($lu.objets) objet(s), $(@($lu.patterns).Count) pattern(s))."
+        } else {
+            $extrait = $blocLedger -replace '\s+', ' '
+            Write-ConsolidationLog "WARN : bloc LEDGER-UPDATE illisible, registre inchangé : $($extrait.Substring(0, [Math]::Min(200, $extrait.Length)))"
+        }
+    }
     $consolidationText = [regex]::Replace($consolidationText, '(?s)<!--\s*LEDGER-UPDATE.*?-->', '').Trim()
 }
 $consolidationText = $consolidationText.Trim()
@@ -461,6 +504,18 @@ if ($coupe -gt 0) {
     Write-ConsolidationLog "WARN : synthèse répétée par le modèle, copie retirée ($longueurAvant -> $($consolidationText.Length) caractères)."
 }
 
+# Ajouts du modèle après la dernière section attendue, derrière un « --- »
+# (paragraphe en plus, « ce fichier a été généré… ») : retirés.
+$sectionsFinales = [regex]::Matches($consolidationText, '(?m)^## Notes candidates[^\r\n]*')
+if ($sectionsFinales.Count -gt 0) {
+    $debutFin = $sectionsFinales[$sectionsFinales.Count - 1].Index
+    $separateur = [regex]::Match($consolidationText.Substring($debutFin), '(?m)^---[ \t]*\r?$')
+    if ($separateur.Success) {
+        $consolidationText = $consolidationText.Substring(0, $debutFin + $separateur.Index).TrimEnd()
+        Write-ConsolidationLog 'WARN : texte ajouté par le modèle après la dernière section, retiré.'
+    }
+}
+
 # Dates du frontmatter posées par le script : un modèle calcule mal « date + 30 jours ».
 $frontmatter = [regex]::Match($consolidationText, '\A---[ \t]*\r?\n(?:[^\r\n]*\r?\n)*?---[ \t]*(?=\r?\n|\z)')
 if ($frontmatter.Success) {
@@ -475,6 +530,10 @@ if ($ledgerUpdate -and $ledgerObj) {
     foreach ($p in @($ledgerObj.patterns)) { $byId[$p.id] = $p }
     foreach ($u in @($ledgerUpdate.patterns)) {
         if (-not $u.id) { continue }
+        # « Aucun pattern » écrit comme un pattern (vu le 13/12/2026) : écarté.
+        if ($u.id -match '^(aucun|aucune|none|rien|pas-de)(-|$)') {
+            Write-ConsolidationLog "WARN : pseudo-pattern ignoré : $($u.id)"; continue
+        }
         if ($u.id -notmatch '^[\p{L}\p{N}][\p{L}\p{N}-]*$') {
             Write-ConsolidationLog "WARN : id de pattern ignoré (pas un slug) : $($u.id)"; continue
         }

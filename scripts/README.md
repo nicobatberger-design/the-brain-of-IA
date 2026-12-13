@@ -157,8 +157,12 @@ secrets d'origine, script séparé, est intégré en version réduite dans
   fichier d'origine. La tâche de nuit s'est créée sans élévation sur un
   compte Windows ordinaire ; si une politique d'entreprise l'interdit, le
   script indique la cause probable et la tâche peut se créer à la main.
-- Un petit modèle local peut se répéter : une synthèse écrite deux fois est
-  ramenée à sa première copie (signalé dans le journal par un `WARN`).
+- Un petit modèle local sort souvent du format : sur six réponses de
+  qwen2.5:7b, quatre ajoutaient du texte après la dernière section, deux
+  répétaient la synthèse, deux mettaient un JSON mal formé dans le registre.
+  Le script remet la réponse au format (première copie gardée, ajouts
+  retirés, registre lu objet par objet, faux pattern « aucun » écarté, dates
+  posées par lui) et le signale par un `WARN` dans le journal.
 - Le scan de secrets couvre des motifs connus ; il ne voit pas un secret
   sans format reconnaissable. La règle reste : aucun secret dans le vault.
 - Un modèle local faible produit des consolidations faibles : c'est pour ça

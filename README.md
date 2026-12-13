@@ -27,8 +27,10 @@ Obsidian, sans base propriétaire.
 > seulement, registre anti-redite repris au passage suivant. Le 13/12/2026,
 > la tâche de nuit a aussi été inscrite pour de bon puis lancée par le
 > Planificateur de tâches (code 0, environ 4 min 30), avant d'être retirée
-> proprement. Cet essai a montré deux défauts, corrigés depuis : le modèle
-> local avait écrit sa synthèse deux fois, et la tâche ouvrait une console.
+> proprement. Cet essai, puis six réponses du modèle capturées ensuite, ont
+> montré qu'un petit modèle local sort souvent du format (synthèse répétée,
+> texte ajouté, registre au JSON mal formé) : le script remet désormais
+> chaque réponse au format, et la tâche tourne cachée.
 > Rien ici ne contient de données réelles : tout exemple est fictif et marqué
 > comme tel.
 
